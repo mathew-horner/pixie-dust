@@ -1,8 +1,11 @@
+use std::num::NonZero;
 use std::path::PathBuf;
 use std::process;
 
 use clap::Parser;
 use image::{GenericImageView, ImageFormat, ImageReader, Rgb, RgbImage};
+use kentro::KMeans;
+use ndarray::Array2;
 
 #[derive(Parser)]
 struct Cli {
@@ -14,6 +17,12 @@ struct Cli {
     /// The width, in pixels, of the output image.
     #[arg(long)]
     width: Option<u32>,
+    /// The number of distinct colors to use in the output image.
+    #[arg(long)]
+    num_colors: Option<NonZero<usize>>,
+    /// The file path to output to.
+    #[arg(long, short)]
+    output: Option<PathBuf>,
 }
 
 fn main() {
@@ -92,5 +101,25 @@ fn main() {
         }
     }
 
-    output_image.save_with_format("output.jpg", ImageFormat::Jpeg).expect("failed to save output image");
+    let data: Vec<_> = output_image.pixels().map(|pixel| &pixel.0[0..3]).flatten().map(|n| f32::from(*n)).collect();
+    let data = Array2::from_shape_vec((output_image.pixels().len(), 3), data).unwrap();
+    let num_colors = cli.num_colors.map(NonZero::get).unwrap_or(8);
+    let mut kmeans = KMeans::new(num_colors).with_euclidean(true);
+    let clusters = kmeans.train(data.view(), None).expect("failed to train KMeans");
+    let centroids = kmeans.centroids().unwrap();
+
+    for (index, cluster) in clusters.into_iter().enumerate() {
+        let r = centroids.get((index, 0)).unwrap().floor() as u8;
+        let g = centroids.get((index, 1)).unwrap().floor() as u8;
+        let b = centroids.get((index, 2)).unwrap().floor() as u8;
+        let color = Rgb([r, g, b]);
+        for pixel_index in cluster {
+            let y = pixel_index as u32 / width;
+            let x = pixel_index as u32 % width;
+            output_image.put_pixel(x, y, color);
+        }
+    }
+
+    let output_path = cli.output.unwrap_or(PathBuf::from("output.bmp"));
+    output_image.save_with_format(output_path, ImageFormat::Bmp).expect("failed to save output image");
 }

@@ -1,3 +1,4 @@
 /target
 /test-images
-*.jpg
+*.bmp
+.DS_Store

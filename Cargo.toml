@@ -6,3 +6,5 @@ edition = "2024"
 [dependencies]
 clap = { version = "4.5.53", features = ["derive"] }
 image = "0.25.9"
+kentro = "0.2.1"
+ndarray = "0.16.1"
