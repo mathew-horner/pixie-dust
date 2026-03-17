@@ -7,19 +7,25 @@ use image::{GenericImageView, ImageFormat, ImageReader, Rgb, RgbImage};
 use kentro::KMeans;
 use ndarray::Array2;
 
+const DEFAULT_SIZE: u32 = 64;
+
 #[derive(Parser)]
 struct Cli {
     /// The image file to turn into pixel art.
     file: PathBuf,
+
     /// The height, in pixels, of the output image.
     #[arg(long)]
     height: Option<u32>,
+
     /// The width, in pixels, of the output image.
     #[arg(long)]
     width: Option<u32>,
+
     /// The number of distinct colors to use in the output image.
     #[arg(long)]
     num_colors: Option<NonZero<usize>>,
+
     /// The file path to output to.
     #[arg(long, short)]
     output: Option<PathBuf>,
@@ -32,7 +38,7 @@ fn main() {
 
     let (height, width) = match (cli.height, cli.width) {
         (Some(height), Some(width)) => (height, width),
-        (None, None) => (256, 256),
+        (None, None) => (DEFAULT_SIZE, DEFAULT_SIZE),
         (Some(_), None) => {
             eprintln!("--width must be provided with --height");
             process::exit(1);
